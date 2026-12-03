@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Download & System Check</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    font-family: 'Courier New', monospace;
+    background: #1a0000;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* المرحلة 1: شاشة حمراء كاملة */
+  body.stage-red {
+    background: #8b0000;
+    animation: redPulse 0.9s infinite alternate;
+  }
+
+  @keyframes redPulse {
+    from { background: #660000; }
+    to { background: #b30000; }
+  }
+
+  /* المرحلة 3: أحمر وأسود متناوب */
+  body.stage-redblack {
+    animation: rbFlash 0.45s infinite;
+  }
+
+  @keyframes rbFlash {
+    0% { background: #050505; }
+    49% { background: #050505; }
+    50% { background: #7f0000; }
+    100% { background: #7f0000; }
+  }
+
+  .screen-wrap {
+    width: 92%;
+    max-width: 820px;
+    padding: 28px;
+    border-radius: 10px;
+    text-align: center;
+    position: relative;
+    z-index: 10;
+  }
+
+  /* بطاقة مرحلة الشاشة الحمراء */
+  .red-notice {
+    background: rgba(20, 0, 0, 0.88);
+    border: 2px solid #ff4d4d;
+    padding: 36px 24px;
+    box-shadow: 0 0 45px rgba(255, 0, 0, 0.45);
+  }
+
+  .red-notice h1 {
+    margin: 0 0 12px;
+    font-size: 32px;
+    color: #ffcccc;
+  }
+
+  .red-notice p {
+    margin: 0;
+    font-size: 16px;
+    color: #ffe5e5;
+  }
+
+  /* بطاقة المرحلة الثانية والرابعة */
+  .lock-panel {
+    display: none;
+    background: rgba(8, 8, 10, 0.96);
+    border: 2px solid #ef4444;
+    box-shadow: 0 0 55px rgba(239, 68, 68, 0.45);
+    padding: 24px 28px;
+  }
+
+  .top-strip {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #fca5a5;
+    border-bottom: 1px solid #3f1d1d;
+    padding-bottom: 10px;
+    margin-bottom: 16px;
+    direction: ltr;
+  }
+
+  .face-box {
+    width: 190px;
+    height: 190px;
+    margin: 0 auto 14px;
+    border: 2px solid #ef4444;
+    border-radius: 12px;
+    background: #060607;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 28px rgba(239, 68, 68, 0.35);
+  }
+
+  .alert-title {
+    color: #ff4d4d;
+    font-size: 26px;
+    font-weight: bold;
+    margin: 6px 0;
+    letter-spacing: 1px;
+  }
+
+  .alert-sub {
+    color: #fecaca;
+    font-size: 14px;
+    margin-bottom: 14px;
+  }
+
+  .countdown-box {
+    display: inline-block;
+    background: #190505;
+    border: 1px solid #ef4444;
+    padding: 10px 24px;
+    margin-bottom: 16px;
+    font-size: 28px;
+    font-weight: bold;
+    color: #ff6b6b;
+    letter-spacing: 3px;
+    direction: ltr;
+  }
+
+  .code-section {
+    display: none;
+    margin-top: 8px;
+  }
+
+  .code-controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  input[type="password"] {
+    background: #121216;
+    border: 1px solid #ef4444;
+    color: #ffffff;
+    padding: 11px 14px;
+    font-size: 16px;
+    font-family: 'Courier New', monospace;
+    text-align: center;
+    letter-spacing: 4px;
+    width: 220px;
+    outline: none;
+  }
+
+  button {
+    background: #dc2626;
+    color: #ffffff;
+    border: 1px solid #f87171;
+    padding: 11px 24px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: #991b1b;
+  }
+
+  #statusMsg {
+    margin-top: 12px;
+    min-height: 22px;
+    font-size: 14px;
+    color: #fca5a5;
+  }
+</style>
+</head>
+<body class="stage-red" oncontextmenu="return false;" onclick="startSequence()">
+
+<div class="screen-wrap">
+  <!-- المرحلة الأولى: شاشة حمراء -->
+  <div class="red-notice" id="redStage">
+    <h1>⚠️ تحذير النظام — شاشة حمراء ⚠️</h1>
+    <p>اضغط في أي مكان داخل الشاشة لمتابعة فحص التحميل...</p>
+  </div>
+
+  <!-- المراحل التالية: رجل مبتسم + أحمر وأسود + 5 دقائق + طلب كود -->
+  <div class="lock-panel" id="lockStage" onclick="event.stopPropagation()">
+    <div class="top-strip">
+      <span>STATUS: LOCKED</span>
+      <span>TIMER: 05:00</span>
+      <span>AUTH: REQUIRED</span>
+    </div>
+
+    <!-- رسمة رجل مبتسم مخيف مدمجة بالكود -->
+    <div class="face-box">
+      <svg viewBox="0 0 200 200" width="174" height="174" xmlns="http://www.w3.org/2000/svg">
+        <!-- رأس وظلال وجه -->
+        <ellipse cx="100" cy="104" rx="58" ry="72" fill="#d4d4d8" stroke="#ef4444" stroke-width="4"/>
+        <path d="M44 96 Q100 32 156 96 L156 64 Q100 18 44 64 Z" fill="#18181b"/>
+        <!-- عيون حادة -->
+        <ellipse cx="76" cy="90" rx="11" ry="7" fill="#09090b"/>
+        <ellipse cx="124" cy="90" rx="11" ry="7" fill="#09090b"/>
+        <circle cx="76" cy="90" r="3.5" fill="#ef4444"/>
+        <circle cx="124" cy="90" r="3.5" fill="#ef4444"/>
+        <!-- حواجب مرتفعة -->
+        <path d="M60 76 Q76 68 89 77" fill="none" stroke="#09090b" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M140 76 Q124 68 111 77" fill="none" stroke="#09090b" stroke-width="3.5" stroke-linecap="round"/>
+        <!-- أنف -->
+        <path d="M100 94 L94 114 L104 115" fill="none" stroke="#27272a" stroke-width="3" stroke-linecap="round"/>
+        <!-- ابتسامة عريضة مخيفة -->
+        <path d="M62 132 Q100 166 138 132" fill="none" stroke="#09090b" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M65 133 Q100 162 135 133 Q100 148 65 133 Z" fill="#ffffff"/>
+        <line x1="78" y1="138" x2="78" y2="147" stroke="#09090b" stroke-width="2.2"/>
+        <line x1="92" y1="141" x2="92" y2="151" stroke="#09090b" stroke-width="2.2"/>
+        <line x1="100" y1="142" x2="100" y2="152" stroke="#09090b" stroke-width="2.2"/>
+        <line x1="108" y1="141" x2="108" y2="151" stroke="#09090b" stroke-width="2.2"/>
+        <line x1="122" y1="138" x2="122" y2="147" stroke="#09090b" stroke-width="2.2"/>
+      </svg>
+    </div>
+
+    <div class="alert-title" id="stageHeading">تم تفعيل القفل — بانتظار الكود</div>
+    <div class="alert-sub" id="stageDesc">الوقت المحدد للعد التنازلي 5 دقائق — أدخل الكود لفك القفل</div>
+
+    <div class="countdown-box" id="timerText">05:00</div>
+
+    <div class="code-section" id="codeSection">
+      <div class="code-controls">
+        <input type="password" id="codeInput" placeholder="أدخل الكود" maxlength="12" autocomplete="off">
+        <button onclick="verifyCode()">فك القفل</button>
+      </div>
+    </div>
+
+    <div id="statusMsg"></div>
+  </div>
+</div>
+
+<script>
+  const UNLOCK_CODE = "1337";
+  let started = false;
+  let remainingSeconds = 5 * 60; // 5 دقائق = 300 ثانية
+  let audioCtx = null;
+
+  function playSoftTone() {
+    try {
+      const AudioRef = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioRef();
+
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
+      const gain = audioCtx.createGain();
+
+      osc1.type = "sine";
+      osc1.frequency.setValueAtTime(60, audioCtx.currentTime);
+
+      osc2.type = "triangle";
+      osc2.frequency.setValueAtTime(90, audioCtx.currentTime);
+
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(180, audioCtx.currentTime);
+
+      gain.gain.setValueAtTime(0.005, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.045, audioCtx.currentTime + 1.5);
+
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc1.start();
+      osc2.start();
+    } catch (e) {}
+  }
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  }
+
+  function startSequence() {
+    if (started) return;
+    started = true;
+
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+
+    playSoftTone();
+
+    // بعد ثانيتين: إظهار الرجل المبتسم والعدّاد (5 دقائق)
+    setTimeout(() => {
+      document.body.classList.remove("stage-red");
+      document.body.style.background = "#050505";
+      document.getElementById("redStage").style.display = "none";
+      document.getElementById("lockStage").style.display = "block";
+      document.getElementById("stageHeading").textContent = "تم رصد الجلسة — عدّاد 5 دقائق نشط";
+      document.getElementById("stageDesc").textContent = "تتغير الشاشة إلى الأحمر والأسود ويُطلب كود الفك للخروج";
+    }, 2000);
+
+    // بعد 4 ثوانٍ: التحول إلى أحمر وأسود وإظهار خانة طلب الكود
+    setTimeout(() => {
+      document.body.classList.add("stage-redblack");
+      document.getElementById("stageHeading").textContent = "أدخل الكود المطلوب لفك القفل";
+      document.getElementById("stageDesc").textContent = "العدّاد التنازلي 05:00 جاري — أدخل الكود الصحيح لإنهاء الوضع";
+      document.getElementById("codeSection").style.display = "block";
+      document.getElementById("codeInput").focus();
+    }, 4000);
+
+    // تشغيل عدّاد الـ 5 دقائق
+    const countdown = setInterval(() => {
+      if (remainingSeconds > 0) {
+        remainingSeconds--;
+        document.getElementById("timerText").textContent = formatTime(remainingSeconds);
+      } else {
+        clearInterval(countdown);
+        unlockScreen("انتهت مدة الـ 5 دقائق — تم إنهاء الوضع");
+      }
+    }, 1000);
+  }
+
+  function verifyCode() {
+    const val = document.getElementById("codeInput").value.trim();
+    const msg = document.getElementById("statusMsg");
+
+    if (val === UNLOCK_CODE) {
+      unlockScreen("تم إدخال الكود الصحيح — تم إنهاء التحويف");
+    } else {
+      msg.textContent = "❌ الكود غير صحيح — أدخل الكود المطلوب للفك";
+      document.getElementById("codeInput").value = "";
+      document.getElementById("codeInput").focus();
+    }
+  }
+
+  function unlockScreen(messageText) {
+    try {
+      if (audioCtx) audioCtx.close().catch(() => {});
+    } catch (e) {}
+
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+
+    document.body.classList.remove("stage-red", "stage-redblack");
+    document.body.style.background = "#090d0a";
+    document.body.innerHTML = `
+      <div style="text-align:center;color:#4ade80;font-family:'Courier New',monospace;padding:30px;">
+        <h1>UNLOCKED</h1>
+        <p>${messageText}</p>
+      </div>
+    `;
+  }
+
+  document.getElementById("codeInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      verifyCode();
+    }
+  });
+</script>
+</body>
+</html>
